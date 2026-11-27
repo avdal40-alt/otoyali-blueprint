@@ -193,6 +193,14 @@ includesAll(wizard, [
   "sell03.mediaPreserved",
   "sell03.rejectionReasonHeading"
 ]);
+assert.ok(
+  wizard.includes('if (mode === "create" && profile && !profileComplete)'),
+  "Incomplete seller profiles must gate new-listing creation only, not an owned draft editor"
+);
+assert.ok(
+  wizard.includes('if (sendForReview && !profileComplete)'),
+  "An incomplete seller profile must still block resubmission for review"
+);
 excludesAll(wizard, [
   "p_quality_score:", "p_seller_type:", "p_seller_display_name:", "p_title:",
   "p_price_amount: Number(state.priceAmount)",

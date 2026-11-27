@@ -867,6 +867,13 @@ export function SellWizard({
       setError(sell03.listingUnavailable);
       return;
     }
+    // An owned draft remains editable while the seller completes the profile.
+    // Profile completion is a publication requirement, so enforce it only when
+    // this action sends the listing back for review.
+    if (sendForReview && !profileComplete) {
+      setError(copy.completeProfileBeforePublish);
+      return;
+    }
     const validation = usesV2Contract
       ? validateVehicleMarketplaceV2ForPublish(state, vehicleCategory, listingPurpose, v2Fields, sell03)
       : validateForPublish(state, sell03);
@@ -1253,7 +1260,7 @@ export function SellWizard({
     );
   }
 
-  if (profile && !profileComplete) {
+  if (mode === "create" && profile && !profileComplete) {
     return (
       <div className="grid gap-5">
         <Panel title={copy.completeProfileTitle}>
