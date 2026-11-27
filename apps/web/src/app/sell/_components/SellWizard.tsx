@@ -406,7 +406,12 @@ export function SellWizard({
       setSellerContactId(initialSellerContactId);
       const { data: profileRow } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
       if (!isCurrentRequest()) return;
-      const sellerProfile = toSellerProfile((profileRow as Profile | null) ?? null, data.user.phone ?? "", locale);
+      const sellerProfile = toSellerProfile(
+        (profileRow as Profile | null) ?? null,
+        data.user.phone ?? "",
+        locale,
+        activeContacts[0]?.masked_phone ?? ""
+      );
       setProfile(sellerProfile);
       if (mode === "editRejected") {
         if (!editListingId) {
@@ -617,7 +622,7 @@ export function SellWizard({
     ? (existingTitleGenerated ? generatedTitle : existingTitle)
     : generatedTitle;
   const displayQualityScore = mode === "editRejected" ? existingQualityScore : qualityScore;
-  const profileValidation = profile ? validateSellerProfile(profile, copy) : copy.profileIncomplete;
+  const profileValidation = profile ? validateSellerProfile(profile, copy, sellerContacts.length > 0) : copy.profileIncomplete;
   const profileComplete = !profileValidation;
   const qualityItems = getQualityItems(state, profileComplete, copy);
   const usesFallbackCatalogOption = Boolean(
@@ -1784,14 +1789,14 @@ function SuccessState({ onCreateNew, copy, locale }: { onCreateNew: () => void; 
   );
 }
 
-function toSellerProfile(profile: Profile | null, authPhone: string, locale: string): SellerProfileState {
+function toSellerProfile(profile: Profile | null, authPhone: string, locale: string, verifiedContactPhone = ""): SellerProfileState {
   const fullName = profile?.full_name?.trim() || [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
   const phone = profile?.phone?.trim() || normalizeStoredAuthPhoneToE164(authPhone) || "";
 
   return {
     fullName,
     displayName: profile?.display_name?.trim() || fullName || phone,
-    phone,
+    phone: phone || verifiedContactPhone,
     city: profile?.city ?? "",
     sellerType: profile?.seller_type ?? "private",
     language: profile?.language ?? locale,
@@ -1825,9 +1830,9 @@ function getQualityItems(state: WizardState, profileComplete: boolean, copy: Sel
   ];
 }
 
-function validateSellerProfile(profile: SellerProfileState, copy: SellCopy) {
+function validateSellerProfile(profile: SellerProfileState, copy: SellCopy, hasVerifiedSellerContact = false) {
   if (!profile.sellerType) return copy.selectSellerType;
-  if (!profile.phone.trim()) return copy.missingPhone;
+  if (!profile.phone.trim() && !hasVerifiedSellerContact) return copy.missingPhone;
   if (!profile.city) return copy.requiredCity;
   if (!profile.fullName.trim()) return profile.sellerType === "dealer" ? copy.enterAuthorizedPerson : copy.enterYourName;
   if (!profile.displayName.trim()) return profile.sellerType === "dealer" ? copy.enterDealerName : copy.enterDisplayName;

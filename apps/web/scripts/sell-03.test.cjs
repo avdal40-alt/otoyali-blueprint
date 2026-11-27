@@ -201,6 +201,14 @@ assert.ok(
   wizard.includes('if (sendForReview && !profileComplete)'),
   "An incomplete seller profile must still block resubmission for review"
 );
+assert.ok(
+  wizard.includes('validateSellerProfile(profile, copy, sellerContacts.length > 0)'),
+  "An active verified seller contact satisfies the seller-phone requirement"
+);
+assert.ok(
+  wizard.includes('phone: phone || verifiedContactPhone'),
+  "The seller profile displays the verified contact when account/profile phone is absent"
+);
 excludesAll(wizard, [
   "p_quality_score:", "p_seller_type:", "p_seller_display_name:", "p_title:",
   "p_price_amount: Number(state.priceAmount)",
