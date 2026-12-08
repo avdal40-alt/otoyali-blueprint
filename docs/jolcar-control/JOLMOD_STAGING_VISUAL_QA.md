@@ -65,3 +65,27 @@
   to the expected Vercel login layer.
 - No production Vercel project or environment, canonical Supabase project,
   database schema, migration, or remote database data was changed.
+
+## Focused Draft P1 follow-up — 2026-12-08
+
+- Confirmed P1 root cause: `SellWizard` loaded the owned draft successfully,
+  then rendered the new-listing profile-completion branch whenever the profile
+  was incomplete. This hid the editor even though the owner RPC had already
+  proven authorization.
+- Minimal runtime fixes: owned edit mode bypasses that new-listing gate;
+  resubmission remains blocked until publication prerequisites are met; an
+  active verified seller contact satisfies the seller-phone requirement.
+- Fixture convergence fixes: the idempotent QA seed restores the seller city
+  and gasoline engine displacement required by the existing editor validation.
+- Runtime commits: `ef719d4`, `307d518`; fixture commit: `a18bf6b`.
+- Fresh Preview exercised: `jolcar-staging-29z66mw50-otoyali.vercel.app`.
+  A temporary protected-deployment share link was used only for the browser
+  session; its URL and secret were not recorded.
+- Owner Draft verification passed: form render, RPC hydration, desktop/mobile/
+  tablet layout, no-op save, and preservation of `draft` / `draft` lifecycle.
+  Buyer access to the owner Draft remained denied. Normal `/sell` and invalid
+  edit-ID behavior also passed.
+- Remaining blocker: the synthetic `Jolmod QA Motors` account has no
+  dealer-domain owner/staff membership. Both the dealer identity and unrelated
+  buyer correctly receive the private CRM denial, so dealer owner/private QA
+  cannot be certified without a separately scoped dealer fixture.
