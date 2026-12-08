@@ -89,3 +89,21 @@
   dealer-domain owner/staff membership. Both the dealer identity and unrelated
   buyer correctly receive the private CRM denial, so dealer owner/private QA
   cannot be certified without a separately scoped dealer fixture.
+
+## Dealer CRM authorized-empty P1 fix — 2026-12-09
+
+- The earlier membership assumption was corrected: a direct dealer owner is
+  authorized by matching `public.profiles.id` to `auth.uid()` with
+  `seller_type = 'dealer'`. A self-membership row is both unnecessary and
+  forbidden by the membership constraint.
+- The CRM analytics RPC is intentionally data-shaped and returns no rows for
+  a valid dealer with zero leads. The UI had incorrectly treated that data
+  result as an authorization denial.
+- The CRM client now uses the existing dealer-scoped cross-channel analytics
+  RPC solely as an independent authorization signal. An authorized zero-lead
+  dealer receives the normal CRM shell with zero metrics and “No CRM leads
+  yet”; an unrelated user still receives the access-denied state.
+- No fixture data, membership, RLS policy, database function, migration, or
+  production configuration was changed. The focused local security matrix
+  covers direct-owner-with-data, direct-owner-with-zero-leads, staff, outsider,
+  and anonymous execution paths.

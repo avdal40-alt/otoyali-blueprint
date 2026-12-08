@@ -14,6 +14,8 @@ type AnalyticsRow = {
   overdue_follow_up_count: number;
 };
 
+type DealerAccessRow = { dealer_id: string };
+
 const labels: Record<string, string> = {
   new: "New", contacted: "Contacted", thinking: "Thinking", meeting: "Meeting", sold: "Sold", lost: "Lost",
   listing: "Listing", chat: "Chat", contact: "Protected contact", buyer_request: "Buyer request", dealer_post: "Dealer post", dealer_live: "Dealer live",
@@ -24,6 +26,7 @@ function label(value: string) { return labels[value] ?? value; }
 
 export function DealerCrmAnalyticsClient() {
   const [rows, setRows] = useState<AnalyticsRow[] | null>(null);
+  const [authorizedDealerIds, setAuthorizedDealerIds] = useState<string[] | null>(null);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
@@ -32,24 +35,29 @@ export function DealerCrmAnalyticsClient() {
     const supabase = getSupabaseBrowserClient();
     const { data: user } = await supabase.auth.getUser();
     if (!user.user) { setError(true); return; }
-    const { data, error: rpcError } = await supabase.rpc("list_own_dealer_crm_analytics");
-    if (rpcError || !Array.isArray(data)) { setError(true); return; }
-    setRows(data as AnalyticsRow[]);
+    const [analytics, access] = await Promise.all([
+      supabase.rpc("list_own_dealer_crm_analytics"),
+      supabase.rpc("list_own_dealer_cross_channel_analytics"),
+    ]);
+    if (analytics.error || access.error || !Array.isArray(analytics.data) || !Array.isArray(access.data)) { setError(true); return; }
+    setRows(analytics.data as AnalyticsRow[]);
+    setAuthorizedDealerIds(Array.from(new Set((access.data as DealerAccessRow[]).map((row) => row.dealer_id).filter(Boolean))));
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  if (rows === null && !error) return <LoadingState label="Loading dealer CRM analytics…" />;
+  if ((rows === null || authorizedDealerIds === null) && !error) return <LoadingState label="Loading dealer CRM analytics…" />;
   if (error) return <div className="grid gap-3"><ErrorState message="Dealer CRM analytics are unavailable right now." /><Button onClick={() => void load()}>Try again</Button></div>;
-  if (!rows?.length) return <EmptyState title="No dealer CRM access" body="This dashboard is available to a dealer owner or assigned dealer staff member." tone="profile" />;
+  if (!authorizedDealerIds?.length) return <EmptyState title="No dealer CRM access" body="This dashboard is available to a dealer owner or assigned dealer staff member." tone="profile" />;
 
-  const dealerIds = Array.from(new Set(rows.map((row) => row.dealer_id)));
+  const dealerIds = authorizedDealerIds;
+  const analyticsRows = rows ?? [];
   return <div className="grid gap-5" aria-label="Dealer CRM analytics">
     {dealerIds.map((dealerId) => {
-      const dealerRows = rows.filter((row) => row.dealer_id === dealerId);
+      const dealerRows = analyticsRows.filter((row) => row.dealer_id === dealerId);
       const total = dealerRows.find((row) => row.metric === "total");
       return <section key={dealerId} className="grid gap-4 rounded-oto border border-oto-border bg-white p-4 shadow-soft sm:p-5">
-        <div><h2 className="text-lg font-black text-oto-text">Pipeline overview</h2><p className="mt-1 text-sm text-oto-muted">Your dealer team’s CRM activity.</p></div>
+        <div><h2 className="text-lg font-black text-oto-text">Pipeline overview</h2><p className="mt-1 text-sm text-oto-muted">Your dealer team’s CRM activity.</p>{!total ? <p className="mt-2 text-sm text-oto-muted">No CRM leads yet.</p> : null}</div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Metric label="Leads" value={total?.lead_count ?? 0} />
           <Metric label="Open follow-ups" value={total?.open_follow_up_count ?? 0} />
