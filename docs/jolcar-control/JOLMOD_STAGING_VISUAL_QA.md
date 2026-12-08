@@ -107,3 +107,12 @@
   production configuration was changed. The focused local security matrix
   covers direct-owner-with-data, direct-owner-with-zero-leads, staff, outsider,
   and anonymous execution paths.
+- Runtime verification used fresh Preview deployment
+  `jolcar-staging-87hl4jkno-otoyali.vercel.app` from commit `fcd8e59`.
+  A temporary protected-deployment share link was used for the browser session;
+  its URL and secret were not recorded.
+- Staging acceptance passed with the real zero-lead fixture: direct owner
+  authorization control, authorized-empty CRM shell, unrelated-user denial,
+  anonymous private-surface separation, and public dealer-profile regression.
+- Synthetic browser sessions were globally signed out and their temporary
+  passwords rotated after verification. No QA credential was persisted.
