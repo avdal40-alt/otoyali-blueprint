@@ -2,7 +2,7 @@ import "server-only";
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { getAiModel } from "../model-registry";
-import { plateDetectionOutputSchema, platePrivacyVerificationOutputSchema, type PlateDetectionRequest } from "../photo/plate-region-contract";
+import { platePrivacyVerificationOutputSchema, type PlateDetectionRequest } from "../photo/plate-region-contract";
 import { getNormalizedImageMetadata, logPlateRegionZodFailure } from "../photo/plate-region-observability";
 import { aiProviderResponseSchema } from "../schemas";
 import { redactAiOutbound } from "../services/redaction";
@@ -49,13 +49,9 @@ export const openAiProvider: AiProvider = {
       ]
     }, { timeout: model.timeoutMs, maxRetries: model.retries });
 
-    const providerPayload = JSON.parse(completion.choices[0]?.message.content ?? "{}");
-    try {
-      return plateDetectionOutputSchema.parse(providerPayload);
-    } catch (error) {
-      logPlateRegionZodFailure("openai_plate_output", error, getNormalizedImageMetadata(request.image, request.requestId));
-      throw error;
-    }
+    // Keep the model result untrusted. The shared vision boundary parses,
+    // normalizes explicit no-plate signals, validates, and retries once.
+    return completion.choices[0]?.message.content ?? "";
   },
   async verifyPlatePrivacy(request: PlateDetectionRequest) {
     const model = getAiModel("VISION", process.env.AI_VISION_MODEL?.trim() ?? process.env.AI_MODEL?.trim());

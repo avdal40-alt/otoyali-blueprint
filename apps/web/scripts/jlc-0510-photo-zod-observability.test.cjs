@@ -12,8 +12,9 @@ const provider = read("src", "features", "ai", "providers", "openai-provider.ts"
 const safeLogger = read("src", "lib", "observability", "safe-logger.ts");
 
 assert.match(vision, /logPlateRegionZodFailure\("normalized_image_input", error, metadata\)/);
-assert.match(provider, /logPlateRegionZodFailure\("openai_plate_output", error, getNormalizedImageMetadata\(request\.image, request\.requestId\)\)/);
-assert.match(vision, /logPlateRegionZodFailure\("normalized_plate_regions", error, metadata\)/);
+assert.match(vision, /logPlateRegionZodFailure\("normalized_plate_regions", error\.cause, metadata\)/);
+assert.match(vision, /normalizePlateDetectionOutput\(providerOutput\)/, "the trusted vision boundary must normalize raw provider output");
+assert.match(vision, /plate_detection_provider_response/, "preview diagnostics must classify response outcomes without logging raw output");
 
 for (const field of ["validation_boundary", "zod_issue_count", "issue_fields", "issue_code", "issue_category", "normalized_image_width", "normalized_image_height", "normalized_byte_length", "normalized_mime_type", "correlation_id"]) {
   assert.match(observability, new RegExp(field));

@@ -56,6 +56,54 @@ export const plateDetectionOutputSchema = z
   .object({ plates: z.array(plateRegionSchema).max(PLATE_REGION_MAX_REGIONS) })
   .strict();
 
+export type PlateDetectionResponseCategory = "valid_no_plates" | "valid_with_plates" | "schema_mismatch" | "malformed_json";
+
+export class PlateDetectionNormalizationError extends Error {
+  constructor(public readonly category: Extract<PlateDetectionResponseCategory, "schema_mismatch" | "malformed_json">, cause?: unknown) {
+    super(category);
+    this.name = "PlateDetectionNormalizationError";
+    this.cause = cause;
+  }
+}
+
+/**
+ * Converts only explicit, bounded no-plate provider shapes into the canonical
+ * strict response. An empty object or an unknown response shape is never a
+ * successful no-plate result: callers must fail closed in that case.
+ */
+export function normalizePlateDetectionOutput(raw: unknown): { output: PlateDetectionOutput; category: Extract<PlateDetectionResponseCategory, "valid_no_plates" | "valid_with_plates">; normalizationApplied: boolean } {
+  let candidate = raw;
+  if (typeof candidate === "string") {
+    try {
+      candidate = JSON.parse(candidate);
+    } catch (error) {
+      throw new PlateDetectionNormalizationError("malformed_json", error);
+    }
+  }
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    throw new PlateDetectionNormalizationError("schema_mismatch");
+  }
+
+  const value = candidate as Record<string, unknown>;
+  const keys = Object.keys(value);
+  const hasExplicitNoPlateSignal = value.has_plate === false
+    || (Array.isArray(value.detections) && value.detections.length === 0);
+  const knownKeys = new Set(["plates", "has_plate", "detections"]);
+  const hasOnlyKnownKeys = keys.every((key) => knownKeys.has(key));
+  const missingOrNullPlates = !("plates" in value) || value.plates === null;
+
+  if (hasOnlyKnownKeys && missingOrNullPlates && hasExplicitNoPlateSignal) {
+    return { output: plateDetectionOutputSchema.parse({ plates: [] }), category: "valid_no_plates", normalizationApplied: true };
+  }
+
+  try {
+    const output = plateDetectionOutputSchema.parse(value);
+    return { output, category: output.plates.length === 0 ? "valid_no_plates" : "valid_with_plates", normalizationApplied: false };
+  } catch (error) {
+    throw new PlateDetectionNormalizationError("schema_mismatch", error);
+  }
+}
+
 /** A separate privacy-verification result. It intentionally does not contain plate text or coordinates. */
 export const platePrivacyVerificationOutputSchema = z
   .object({ readable_plate_count: z.number().int().min(0).max(PLATE_REGION_MAX_REGIONS) })

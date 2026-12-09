@@ -835,6 +835,17 @@ export function SellWizard({
     }));
   }
 
+  function movePhoto(photoId: string, direction: -1 | 1) {
+    setState((current) => {
+      const index = current.photos.findIndex((photo) => photo.id === photoId);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.photos.length) return current;
+      const photos = [...current.photos];
+      [photos[index], photos[target]] = [photos[target], photos[index]];
+      return { ...current, photos };
+    });
+  }
+
   function goNext() {
     if (step === 1) {
       if (!profileComplete) {
@@ -1533,6 +1544,8 @@ export function SellWizard({
                     {photo.error ? <span className="text-xs font-semibold leading-5 text-oto-danger">{photo.error}</span> : null}
                     <div className="grid grid-cols-2 gap-2">
                       <Button type="button" variant="secondary" onClick={() => setCover(photo.id)} disabled={photo.isCover || photo.processingStatus !== "ready" || photo.uploadStatus === "uploading" || photo.uploadStatus === "failed"}>{copy.makeCover}</Button>
+                      <Button type="button" variant="secondary" onClick={() => movePhoto(photo.id, -1)} disabled={state.photos[0]?.id === photo.id}>{copy.movePhotoEarlier}</Button>
+                      <Button type="button" variant="secondary" onClick={() => movePhoto(photo.id, 1)} disabled={state.photos[state.photos.length - 1]?.id === photo.id}>{copy.movePhotoLater}</Button>
                       <Button type="button" variant="ghost" onClick={() => removePhoto(photo.id)}>{copy.remove}</Button>
                       {photo.processingStatus === "failed" ? (
                         <Button type="button" variant="secondary" onClick={() => retryPhotoProcessing(photo)}>{copy.tryAgain}</Button>
