@@ -12,3 +12,22 @@ export function getSettingsCopy(locale?: string | null): SettingsCopy {
   if (value === "zh" || value === "zh-cn") return zhCN;
   return ru;
 }
+
+export type PhoneChangeCopy = {
+  phoneNumber: string; phoneVerified: string; changePhone: string; newPhone: string; sendPhoneCode: string; verifyPhoneCode: string;
+  phoneCode: string; phoneChangeSent: string; resendPhoneCode: string; resendPhoneCodeIn: string; editPhoneNumber: string; phoneChanged: string;
+  phoneChangeFailed: string; phoneChangeRequiresSession: string; kazakhstanPhoneOnly: string;
+};
+
+const phoneChangeRu: PhoneChangeCopy = { phoneNumber: "Номер телефона", phoneVerified: "Этот номер подтверждён и изменяется через настройки безопасности.", changePhone: "Изменить номер", newPhone: "Новый номер телефона", sendPhoneCode: "Отправить код", verifyPhoneCode: "Подтвердить номер", phoneCode: "Код подтверждения", phoneChangeSent: "Код отправлен на новый номер.", resendPhoneCode: "Отправить код повторно", resendPhoneCodeIn: "Повторная отправка через {seconds} с", editPhoneNumber: "Изменить введённый номер", phoneChanged: "Номер телефона изменён.", phoneChangeFailed: "Не удалось изменить номер. Повторите попытку.", phoneChangeRequiresSession: "Сеанс не найден. Войдите снова.", kazakhstanPhoneOnly: "Для изменения используйте номер Казахстана +7." };
+const phoneChangeKk: PhoneChangeCopy = { ...phoneChangeRu, phoneNumber: "Телефон нөмірі", phoneVerified: "Бұл нөмір расталған және қауіпсіздік баптауларында өзгертіледі.", changePhone: "Нөмірді өзгерту", newPhone: "Жаңа телефон нөмірі", sendPhoneCode: "Код жіберу", verifyPhoneCode: "Нөмірді растау", phoneCode: "Растау коды", phoneChangeSent: "Код жаңа нөмірге жіберілді.", resendPhoneCode: "Кодты қайта жіберу", resendPhoneCodeIn: "Қайта жіберу {seconds} с кейін", editPhoneNumber: "Енгізілген нөмірді өзгерту", phoneChanged: "Телефон нөмірі өзгертілді.", phoneChangeFailed: "Телефон нөмірін өзгерту мүмкін болмады. Қайталап көріңіз.", phoneChangeRequiresSession: "Сеанс табылмады. Қайта кіріңіз.", kazakhstanPhoneOnly: "Өзгерту үшін Қазақстанның +7 нөмірін пайдаланыңыз." };
+const phoneChangeEn: PhoneChangeCopy = { ...phoneChangeRu, phoneNumber: "Phone number", phoneVerified: "This number is verified and can be changed in security settings.", changePhone: "Change number", newPhone: "New phone number", sendPhoneCode: "Send code", verifyPhoneCode: "Verify number", phoneCode: "Verification code", phoneChangeSent: "A code was sent to the new number.", resendPhoneCode: "Resend code", resendPhoneCodeIn: "Resend in {seconds}s", editPhoneNumber: "Change entered number", phoneChanged: "Phone number changed.", phoneChangeFailed: "Phone number could not be changed. Try again.", phoneChangeRequiresSession: "Your session was not found. Sign in again.", kazakhstanPhoneOnly: "Use a Kazakhstan +7 number to make this change." };
+const phoneChangeZhCN: PhoneChangeCopy = { ...phoneChangeEn, phoneNumber: "手机号", phoneVerified: "该号码已验证，可在安全设置中修改。", changePhone: "修改号码", newPhone: "新手机号", sendPhoneCode: "发送验证码", verifyPhoneCode: "验证号码", phoneCode: "验证码", phoneChangeSent: "验证码已发送至新号码。", resendPhoneCode: "重新发送验证码", resendPhoneCodeIn: "{seconds} 秒后可重新发送", editPhoneNumber: "修改输入的号码", phoneChanged: "手机号已修改。", phoneChangeFailed: "无法修改手机号，请重试。", phoneChangeRequiresSession: "未找到登录会话，请重新登录。", kazakhstanPhoneOnly: "请使用哈萨克斯坦 +7 号码进行修改。" };
+
+export function getPhoneChangeCopy(locale?: string | null): PhoneChangeCopy {
+  const value = locale?.toLowerCase();
+  if (value?.startsWith("kk")) return phoneChangeKk;
+  if (value?.startsWith("en")) return phoneChangeEn;
+  if (value === "zh" || value === "zh-cn") return phoneChangeZhCN;
+  return phoneChangeRu;
+}

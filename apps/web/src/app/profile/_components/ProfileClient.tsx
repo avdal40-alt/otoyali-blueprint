@@ -24,6 +24,7 @@ export function ProfileClient({ cities = [] }: { cities?: City[] }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
+  const [authPhone, setAuthPhone] = useState<string | null>(null);
   const [listingCount, setListingCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,6 +50,7 @@ export function ProfileClient({ cities = [] }: { cities?: City[] }) {
       }
       setUserId(user.id);
       setCreatedAt(user.created_at ?? null);
+      setAuthPhone(normalizeStoredAuthPhoneToE164(user.phone));
       const fallbackProfile: Profile = {
         id: user.id,
         phone: normalizeStoredAuthPhoneToE164(user.phone),
@@ -84,13 +86,21 @@ export function ProfileClient({ cities = [] }: { cities?: City[] }) {
     void load();
   }, [copy.authConfiguration, copy.loadFailed, locale]);
 
+  useEffect(() => {
+    if (!hasSupabaseEnv()) return;
+    const { data: subscription } = getSupabaseBrowserClient().auth.onAuthStateChange((_event, session) => {
+      setAuthPhone(normalizeStoredAuthPhoneToE164(session?.user.phone));
+    });
+    return () => subscription.subscription.unsubscribe();
+  }, []);
+
   async function save() {
     if (!profile || !userId) return;
     setSaving(true);
     setSaved(false);
     setError(null);
     const fullName = profile.full_name?.trim() || [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim();
-    const displayName = profile.display_name?.trim() || fullName || profile.phone || "";
+    const displayName = profile.display_name?.trim() || fullName || authPhone || "";
     const [firstName, ...lastNameParts] = fullName.split(" ").filter(Boolean);
     const supabase = getSupabaseBrowserClient();
     const { error: updateError } = await supabase
@@ -145,7 +155,7 @@ export function ProfileClient({ cities = [] }: { cities?: City[] }) {
 
         <div className="mt-4 grid gap-3 rounded-md bg-oto-surface p-4 text-sm font-bold text-oto-muted md:grid-cols-4">
           <p>{copy.accountId}: <span className="text-oto-text">{userId.slice(0, 8)}...{userId.slice(-4)}</span></p>
-          <p>{copy.phone}: <span className="text-oto-text">{maskPhone(profile?.phone, copy.noPhone)}</span></p>
+          <p>{copy.phone}: <span className="text-oto-text">{maskPhone(authPhone, copy.noPhone)}</span></p>
           <p>{copy.listingCount}: <span className="text-oto-text">{listingCount ?? 0}</span></p>
           <p>{copy.createdAt}: <span className="text-oto-text">{createdAt ? new Intl.DateTimeFormat(getIntlLocale(locale)).format(new Date(createdAt)) : copy.noInfo}</span></p>
         </div>
@@ -162,7 +172,7 @@ export function ProfileClient({ cities = [] }: { cities?: City[] }) {
           <label className="grid gap-1">
             <span className="text-xs font-bold text-oto-muted">{copy.phone}</span>
             <Input
-              value={profile?.phone ?? ""}
+              value={authPhone ?? ""}
               readOnly
               aria-readonly="true"
               helperText={copy.phoneVerifiedHint}

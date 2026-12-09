@@ -8,11 +8,14 @@ import { Input, Select } from "@/components/ui/Input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { useI18n } from "@/i18n/client";
 import { getLocaleDefinition, localizePath, SUPPORTED_LOCALES } from "@/i18n/config";
-import { getSettingsCopy } from "./settings-copy";
+import { getPhoneChangeCopy, getSettingsCopy } from "./settings-copy";
+import { PhoneChangeCard } from "./PhoneChangeCard";
+import { normalizeStoredAuthPhoneToE164 } from "@/lib/auth/phone";
 
 export function SettingsClient() {
   const { locale } = useI18n();
   const settingsCopy = getSettingsCopy(locale);
+  const phoneChangeCopy = getPhoneChangeCopy(locale);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +25,7 @@ export function SettingsClient() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [accountPhone, setAccountPhone] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -36,6 +40,7 @@ export function SettingsClient() {
         setLoading(false);
         return;
       }
+      setAccountPhone(normalizeStoredAuthPhoneToE164(userData.user.phone));
       const { data, error: profileError } = await supabase.from("profiles").select("*").eq("id", userData.user.id).maybeSingle();
       setProfile((data as Profile | null) ?? null);
       setError(profileError?.message ?? null);
@@ -115,6 +120,7 @@ export function SettingsClient() {
       <section className="mt-8 border-t border-oto-border pt-6" aria-labelledby="settings-security-title">
         <h2 id="settings-security-title" className="text-lg font-black text-oto-text">{settingsCopy.security}</h2>
         <p className="mt-1 text-sm text-oto-muted">{settingsCopy.passwordRequirements}</p>
+        <PhoneChangeCard currentPhone={accountPhone} locale={locale} copy={phoneChangeCopy} onPhoneChanged={setAccountPhone} />
         <div className="mt-4 grid max-w-md gap-3">
           <Input type="password" autoComplete="current-password" label={settingsCopy.currentPassword} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
           <Input type="password" autoComplete="new-password" label={settingsCopy.newPassword} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />

@@ -4,6 +4,7 @@ export { safeNextPath } from "./return-path";
 
 export type AuthErrorCategory =
   | "invalid_phone"
+  | "phone_in_use"
   | "ambiguous_phone_country"
   | "otp_send_failed"
   | "sms_unavailable"
@@ -31,6 +32,10 @@ export function mapAuthError(error?: unknown, fallback: AuthErrorCategory = "gen
     text.includes("429")
   ) {
     return "too_many_requests";
+  }
+
+  if (text.includes("already registered") || text.includes("already in use") || text.includes("phone exists")) {
+    return "phone_in_use";
   }
 
   if (text.includes("invalid login") || text.includes("invalid credentials") || text.includes("password")) {
