@@ -49,6 +49,14 @@ export function SettingsClient() {
     void load();
   }, [settingsCopy.missingSupabaseEnv]);
 
+  useEffect(() => {
+    if (!hasSupabaseEnv()) return;
+    const { data: listener } = getSupabaseBrowserClient().auth.onAuthStateChange((event, session) => {
+      if (event === "USER_UPDATED") setAccountPhone(normalizeStoredAuthPhoneToE164(session?.user.phone));
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
   async function save() {
     if (!profile) return;
     const supabase = getSupabaseBrowserClient();

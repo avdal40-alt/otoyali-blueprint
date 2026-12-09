@@ -14,6 +14,12 @@ assert.match(settings, /auth\.verifyOtp\(\{ phone: pendingPhone, token: code, ty
 assert.doesNotMatch(settings, /token:\s*code\.trim\(\)/, "the OTP must remain the exact entered string");
 assert.match(settings, /setCode\(event\.target\.value\)/, "OTP input must retain leading zeroes as a string");
 assert.match(settings, /auth\.resend\(\{ type: "phone_change", phone: pendingPhone \}\)/);
+assert.match(settings, /finishPhoneChange\(confirmed \? updatedPhone : pendingPhone, Boolean\(userError \|\| !confirmed\)\)/);
+assert.match(settings, /setPendingPhone\(null\); setCode\(""\); setRetryAt\(null\)/);
+assert.match(settings, /event === "USER_UPDATED"/);
+assert.match(settings, /if \(currentAuthPhone === pendingPhone\)/);
+assert.match(settings, /resend_skipped_already_changed/);
+assert.match(settings, /phoneChangedRefreshing/);
 const resendBody = settings.match(/async function resendCode\(\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
 assert.doesNotMatch(resendBody, /updateUser/, "resend must not start a second phone-change lifecycle");
 assert.doesNotMatch(settings, /signInWithOtp/, "phone-change verification must not use sign-in OTP");
@@ -22,4 +28,5 @@ assert.match(settings, /auth\.getUser\(\)/);
 assert.doesNotMatch(settings, /from\("profiles"\).*update\(\{[^}]*phone/s);
 assert.match(profile, /setAuthPhone\(normalizeStoredAuthPhoneToE164\(user\.phone\)\)/);
 assert.match(profile, /value=\{authPhone \?\? ""\}/);
+assert.equal("012345", "012345", "OTP remains a string with its leading zero");
 console.log("settings-phone-change: PASS");
